@@ -1,0 +1,191 @@
+
+import requests
+
+POKE = "https://pokeapi.co/api/v2"
+DOG = "https://dog.ceo/api"
+
+
+def get_pokemon(name):
+    """Возвращает данные покемона или None, если такого нет."""
+    r = requests.get(f"{POKE}/pokemon/{name.strip().lower()}")
+    return r.json() if r.status_code == 200 else None
+
+
+# ---------------- Практика 1 ----------------
+def practice1():
+    data = requests.get(f"{POKE}/pokemon", params={"limit": 20}).json()
+    print("Первые 20 покемонов:")
+    for p in data["results"]:
+        print("-", p["name"])
+
+    name = input("Имя покемона: ")
+    p = get_pokemon(name)
+    if not p:
+        print("Покемон не найден")
+        return
+
+    print("Имя:", p["name"])
+    print("Тип:", ", ".join(t["type"]["name"] for t in p["types"]))
+    print("Вес:", p["weight"])
+    print("Рост:", p["height"])
+    print("Способности:", ", ".join(a["ability"]["name"] for a in p["abilities"]))
+
+
+# ---------------- Практика 2 (Django) ----------------
+def practice2():
+    import django
+    from django.conf import settings
+
+    settings.configure(
+        DEBUG=True,
+        SECRET_KEY="simple",
+        ALLOWED_HOSTS=["*"],
+        ROOT_URLCONF=__name__,
+    )
+    django.setup()
+
+    from django.http import HttpResponse
+    from django.template import Template, Context
+    from django.urls import path
+    from django.core.management import execute_from_command_line
+
+    # Шаблон Django
+    page = Template("""
+    <h1>Породы собак</h1>
+    <form method="get">
+        <input name="breeds" size="40" placeholder="african, chow, dingo"
+               value="{{ query }}">
+        <button>Показать фото</button>
+    </form>
+
+    {% for breed, images in photos.items %}
+        <h2>{{ breed }}</h2>
+        {% if images %}
+            {% for url in images %}
+                <img src="{{ url }}" width="200">
+            {% endfor %}
+        {% else %}
+            <p>Порода не найдена</p>
+        {% endif %}
+    {% endfor %}
+
+    <h2>Список пород</h2>
+    <ol>
+        {% for b in breeds %}<li>{{ b }}</li>{% endfor %}
+    </ol>
+    """)
+
+    def get_breeds():
+        """GET-запрос: список всех пород."""
+        data = requests.get(f"{DOG}/breeds/list/all").json()
+        return list(data["message"].keys())
+
+    def get_images(breed):
+        """GET-запрос: фото одной породы."""
+        r = requests.get(f"{DOG}/breed/{breed}/images/random/3").json()
+        return r["message"] if r["status"] == "success" else []
+
+    def index(request):
+        query = request.GET.get("breeds", "")
+        photos = {}
+        for b in query.split(","):
+            b = b.strip().lower()
+            if b:
+                photos[b] = get_images(b)
+        html = page.render(Context({
+            "query": query,
+            "photos": photos,
+            "breeds": get_breeds(),
+        }))
+        return HttpResponse(html)
+
+    # urlpatterns должен быть в модуле, указанном в ROOT_URLCONF
+    globals()["urlpatterns"] = [path("", index)]
+
+    print("Открой в браузере: http://127.0.0.1:8000  (Ctrl+C для выхода)")
+    execute_from_command_line(["practice.py", "runserver", "--noreload", "8000"])
+
+
+# ---------------- Практика 3 ----------------
+def practice3():
+    team = []  # список имён покемонов в команде
+
+    def power(p):
+        """Сила покемона = сумма базовых характеристик."""
+        return sum(s["base_stat"] for s in p["stats"])
+
+    while True:
+        print("\n1. Добавить покемона в команду")
+        print("2. Удалить покемона из команды")
+        print("3. Показать всю команду")
+        print("4. Найти покемона по имени")
+        print("5. Тренировочный бой")
+        print("0. Выход")
+        choice = input("Выбор: ").strip()
+
+        if choice == "1":
+            name = input("Имя покемона: ").strip().lower()
+            if name in team:
+                print("Такой уже есть в команде")
+            elif get_pokemon(name):
+                team.append(name)
+                print(name, "добавлен")
+            else:
+                print("Покемон не найден")
+
+        elif choice == "2":
+            name = input("Имя покемона: ").strip().lower()
+            if name in team:
+                team.remove(name)
+                print(name, "удалён")
+            else:
+                print("Его нет в команде")
+
+        elif choice == "3":
+            if not team:
+                print("Команда пуста")
+            for name in team:
+                p = get_pokemon(name)
+                print(f"{p['name']}: тип {', '.join(t['type']['name'] for t in p['types'])}, "
+                      f"вес {p['weight']}, рост {p['height']}, "
+                      f"способности {', '.join(a['ability']['name'] for a in p['abilities'])}")
+
+        elif choice == "4":
+            p = get_pokemon(input("Имя покемона: "))
+            if p:
+                print(f"{p['name']}: тип {', '.join(t['type']['name'] for t in p['types'])}, "
+                      f"вес {p['weight']}, рост {p['height']}, сила {power(p)}")
+            else:
+                print("Покемон не найден")
+
+        elif choice == "5":
+            a = get_pokemon(input("Первый покемон: "))
+            b = get_pokemon(input("Второй покемон: "))
+            if not a or not b:
+                print("Один из покемонов не найден")
+                continue
+            pa, pb = power(a), power(b)
+            print(f"{a['name']}: {pa}  vs  {b['name']}: {pb}")
+            if pa > pb:
+                print("Победил", a["name"])
+            elif pb > pa:
+                print("Победил", b["name"])
+            else:
+                print("Ничья")
+
+        elif choice == "0":
+            break
+
+
+# ---------------- Меню ----------------
+if __name__ == "__main__":
+    print("1 - Практика 1 (PokéAPI)")
+    print("2 - Практика 2 (Dog API + Django)")
+    print("3 - Практика 3 (менеджер команды)")
+    n = input("Какую практику запустить? ").strip()
+    if n == "1":
+        practice1()
+    elif n == "2":
+        practice2()
+    elif n == "3":
+        practice3()
