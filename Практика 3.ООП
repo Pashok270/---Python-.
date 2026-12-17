@@ -1,0 +1,276 @@
+
+# ПРАКТИКА #1
+class Employee:
+    """Родительский класс: обычный сотрудник."""
+
+    def __init__(self, name, base_salary):
+        self.name = name
+        self.base_salary = base_salary
+
+    def calculate_salary(self):
+        # Обычный сотрудник получает только базовую ставку
+        return self.base_salary
+
+
+class Manager(Employee):
+    """Менеджер: базовая ставка + бонус за каждого человека в команде."""
+
+    def __init__(self, name, base_salary, team_size):
+        super().__init__(name, base_salary)
+        self.team_size = team_size
+
+    def calculate_salary(self):
+        return self.base_salary + self.team_size * 5000
+
+
+class Developer(Employee):
+    """Разработчик: базовая ставка + оплата за каждый завершённый проект."""
+
+    def __init__(self, name, base_salary, projects_done):
+        super().__init__(name, base_salary)
+        self.projects_done = projects_done
+
+    def calculate_salary(self):
+        return self.base_salary + self.projects_done * 10000
+
+
+def practice_1():
+    print("=== Практика #1: Сотрудники ===")
+    employees = [
+        Employee("Иван", 50000),
+        Manager("Анна", 80000, 5),
+        Developer("Пётр", 90000, 3),
+    ]
+    for e in employees:
+        print(f"{e.name}: зарплата {e.calculate_salary()} руб.")
+    print()
+
+
+
+# ПРАКТИКА #2: Транспорт (принцип: Полиморфизм)
+class Vehicle:
+    """Родительский класс: транспортное средство."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def describe(self):
+        return f"{self.name} - это транспортное средство."
+
+
+class Car(Vehicle):
+    def describe(self):
+        return f"{self.name} - это автомобиль, он ездит по дороге на 4 колёсах."
+
+
+class Bicycle(Vehicle):
+    def describe(self):
+        return f"{self.name} - это велосипед, он едет с помощью педалей."
+
+
+class Plane(Vehicle):
+    def describe(self):
+        return f"{self.name} - это самолёт, он летает по небу."
+
+
+def practice_2():
+    print("=== Практика #2: Транспорт ===")
+    vehicles = [Car("Toyota"), Bicycle("Stels"), Plane("Boeing")]
+    # Один и тот же метод describe() работает по-разному у каждого класса
+    for v in vehicles:
+        print(v.describe())
+    print()
+
+
+# ПРАКТИКА #3: Онлайн-магазин
+class Product:
+    """Товар: цена, количество на складе и категория."""
+
+    def __init__(self, name, price, stock, category):
+        self.name = name
+        self.price = price
+        self.stock = stock
+        self.category = category
+
+
+class ShoppingCart:
+    """Корзина: добавить, удалить, изменить количество товаров."""
+
+    def __init__(self):
+        self.items = {}  # {Product: количество}
+
+    def add(self, product, quantity=1):
+        if quantity > product.stock:
+            print(f"Нельзя добавить {product.name}: на складе только {product.stock} шт.")
+            return
+        self.items[product] = self.items.get(product, 0) + quantity
+
+    def remove(self, product):
+        if product in self.items:
+            del self.items[product]
+
+    def update_quantity(self, product, quantity):
+        if product in self.items:
+            if quantity <= 0:
+                self.remove(product)
+            else:
+                self.items[product] = quantity
+
+    def show(self):
+        for product, qty in self.items.items():
+            print(f"  {product.name} x{qty} = {product.price * qty} руб.")
+
+
+class Order:
+    """Заказ: считает цену со скидкой и налогом."""
+
+    DISCOUNT = 0.10  # скидка 10%
+    TAX = 0.20       # налог 20%
+
+    def __init__(self, cart):
+        self.cart = cart
+        self.total = 0
+
+    def calculate_total(self):
+        subtotal = sum(p.price * qty for p, qty in self.cart.items.items())
+        after_discount = subtotal * (1 - self.DISCOUNT)
+        self.total = after_discount * (1 + self.TAX)
+        return self.total
+
+    def checkout(self):
+        """Оформление покупки: списываем товары со склада."""
+        self.calculate_total()
+        for product, qty in self.cart.items.items():
+            product.stock -= qty
+        return self.total
+
+
+class Customer:
+    """Покупатель: данные и история заказов."""
+
+    def __init__(self, name, email):
+        self.name = name
+        self.email = email
+        self.orders = []
+
+    def make_order(self, cart):
+        order = Order(cart)
+        total = order.checkout()
+        self.orders.append(order)
+        print(f"{self.name} оформил заказ на сумму {total:.2f} руб.")
+
+    def show_history(self):
+        print(f"История заказов {self.name}:")
+        for i, order in enumerate(self.orders, start=1):
+            print(f"  Заказ №{i}: {order.total:.2f} руб.")
+
+
+def practice_3():
+    print("=== Практика #3: Онлайн-магазин ===")
+    laptop = Product("Ноутбук", 50000, 5, "Электроника")
+    mouse = Product("Мышь", 1000, 20, "Аксессуары")
+
+    customer = Customer("Мария", "maria@mail.ru")
+    cart = ShoppingCart()
+
+    cart.add(laptop, 1)
+    cart.add(mouse, 2)
+    cart.update_quantity(mouse, 3)
+    print("Корзина:")
+    cart.show()
+
+    customer.make_order(cart)
+    customer.show_history()
+    print(f"Осталось ноутбуков на складе: {laptop.stock}")
+    print()
+
+
+
+# ПРАКТИКА #4: Симулятор космического корабля
+class SpaceShip:
+    """Корабль: топливо, состояние корпуса, скорость."""
+
+    def __init__(self, name):
+        self.name = name
+        self.fuel = 100
+        self.hull = 100
+        self.speed = 0
+
+    def accelerate(self, amount):
+        if self.fuel >= amount:
+            self.speed += amount
+            self.fuel -= amount
+            print(f"Корабль разгоняется. Скорость: {self.speed}, топливо: {self.fuel}")
+        else:
+            print("Не хватает топлива!")
+
+    def take_damage(self, damage):
+        self.hull -= damage
+        if self.hull < 0:
+            self.hull = 0
+        print(f"Корпус повреждён! Состояние корпуса: {self.hull}%")
+
+
+class CrewMember:
+    """Член экипажа: здоровье, навыки, роль."""
+
+    def __init__(self, name, role, skills):
+        self.name = name
+        self.role = role
+        self.skills = skills
+        self.health = 100
+
+    def get_hurt(self, damage):
+        self.health -= damage
+        if self.health < 0:
+            self.health = 0
+
+    def info(self):
+        print(f"{self.name} ({self.role}), навыки: {', '.join(self.skills)}, здоровье: {self.health}")
+
+
+class Mission:
+    """Миссия: цель, ресурсы и события."""
+
+    def __init__(self, goal, ship, crew):
+        self.goal = goal
+        self.ship = ship
+        self.crew = crew
+        self.events = ["авария", "встреча с астероидами"]
+
+    def start(self):
+        print(f"Миссия начинается! Цель: {self.goal}")
+        self.ship.accelerate(30)
+
+        # Событие 1: астероиды
+        print(f"Событие: {self.events[1]}!")
+        self.ship.take_damage(25)
+        for member in self.crew:
+            member.get_hurt(10)
+
+        # Событие 2: авария
+        print(f"Событие: {self.events[0]}!")
+        self.ship.take_damage(20)
+
+        self.finish()
+
+    def finish(self):
+        if self.ship.hull > 0:
+            print("Миссия выполнена успешно!")
+        else:
+            print("Миссия провалена...")
+
+
+def practice_4():
+    print("=== Практика #4: Космический корабль ===")
+    ship = SpaceShip("Орион")
+    crew = [
+        CrewMember("Алексей", "пилот", ["навигация", "пилотирование"]),
+        CrewMember("Ольга", "инженер", ["ремонт", "электроника"]),
+    ]
+    mission = Mission("Долететь до Марса", ship, crew)
+    mission.start()
+    for member in crew:
+        member.info()
+    print()
+
